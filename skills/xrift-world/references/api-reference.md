@@ -1239,7 +1239,9 @@ import { Video180Sphere } from '@xrift/world-components'
 
 Development environment wrapper. Provides physics, camera, crosshair, first-person navigation, and a single-player seat system (sit on `Seat` targets, drive `Vehicle` from the driver's seat). Not needed in production.
 
-VR (0.67.0+): a "VR に入る" (Enter VR) button enters VR. On `localhost` without a headset, an emulator (Meta Quest 3) is installed when the button is pressed. Controls match production: left stick moves, right stick snap-turns 45°, A jumps / stands up from a seat, trigger (or hand pinch) interacts and sits. Grip grabbing works the same as production from 0.68.0 (touch or ray, both snap to the palm; trigger of the holding hand to use). For a real headset, run `npm run dev:vr` (HTTPS + `--host`) and open `https://<PC IP>:5173`.
+VR (0.67.0+): the "🥽 Enter VR" button at the top right enters VR (the "VR に入る" button at the bottom up to 0.73.x). On `localhost` without a headset, an emulator (Meta Quest 3) is installed when the button is pressed. Controls match production: left stick moves, right stick snap-turns 45°, A jumps / stands up from a seat, trigger (or hand pinch) interacts and sits. Grip grabbing works the same as production from 0.68.0 (touch or ray, both snap to the palm; trigger of the holding hand to use). For a real headset, run `npm run dev:vr` (HTTPS + `--host`) and open `https://<PC IP>:5173`.
+
+Debug window (0.74.0+): the ☰ button at the top right (or Esc when the pointer is not locked) opens the same dashboard as production. Turning on the debug window under the developer settings shows FPS, geometry / texture counts, estimated VRAM, and the local player's position and movement state on the left of the screen. Use it to check positions while placing objects and to watch VRAM. The setting is kept in localStorage.
 
 **Props**:
 | Prop | Type | Required | Description |
