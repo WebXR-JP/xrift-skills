@@ -761,8 +761,8 @@ const handleRelease = useCallback(() => setIsHeld(false), [])
 > crosshair at it and tap the **Grab** button above the interact button; tap **Release** to place it;
 > while holding, the interact button becomes **Use** (dimmed if the object has no use action).
 > In VR, squeeze the grip to grab what the hand touches
-> (or what the ray points at); either way it snaps to the palm (bounds center at the palm, front (-Z) facing where the hand
-> points). Release to place, the holding hand's **trigger** to use (the other hand still interacts).
+> (or what the ray points at); either way it snaps to the palm (origin at the palm, front (-Z) facing where the hand
+> points; like PC and smartphones, the origin is the grip point, so put it where the object should be held). Release to place, the holding hand's **trigger** to use (the other hand still interacts).
 > Objects held by someone else can't be grabbed. `DevEnvironment` supports the same PC controls
 > (`@xrift/world-components` 0.61.1 or later) and the VR controls (0.68.0 or later).
 
