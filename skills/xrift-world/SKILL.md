@@ -144,6 +144,38 @@ Specifies the output buffer type for WebGLRenderer. Affects post-processing and 
 }
 ```
 
+### engine (Rendering Engine)
+
+Selects the engine that runs the world. Omit it to use `v1`.
+
+| Value | Description |
+|-------|-------------|
+| `v1` | React Three Fiber 9 + WebGLRenderer (default) |
+| `v2` | React Three Fiber 10 + WebGPURenderer (WebGPU, falling back to WebGL2) |
+
+```json
+{
+  "engine": "v2"
+}
+```
+
+#### Rules for v2 worlds
+
+React Three Fiber 10 changes two APIs. Code written for v1 still runs on v2, but it either logs deprecation warnings or runs in a different order.
+
+1. **Read the renderer from `state.renderer`, not `state.gl`.** `state.gl` is deprecated and logs a warning every time it is read.
+2. **Do not pass a number as the second argument of `useFrame`.** v10 runs higher numbers first, the reverse of v9, so `-1` now runs *after* the default jobs. Pass an options object instead: `phase` (default `'update'`), and `priority` (higher runs first within the phase) or `before` / `after`.
+
+```typescript
+// Correct (v2)
+const renderer = useThree((state) => state.renderer)
+useFrame(() => { /* runs before the default jobs */ }, { priority: 1 })
+
+// Wrong (v2)
+const gl = useThree((state) => state.gl)  // Deprecated - logs a warning
+useFrame(() => { /* ... */ }, -1)         // Runs after the default jobs, not before
+```
+
 ### items (Items Placed From the Start)
 
 IDs of user-created items placed in the world with `<Item itemId>`. Only the IDs listed here are loaded in production (preloaded on entry; visitors resolve bundle URLs from this list). You can only declare items you created or added to your library (acquire on the marketplace). Up to 50.
