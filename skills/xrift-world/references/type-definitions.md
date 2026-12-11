@@ -577,6 +577,19 @@ interface VoiceVolumeOverrideContextValue {
 }
 ```
 
+## WorldAudioContextValue
+
+Return value of `useWorldAudio()` (v0.76.0+).
+
+```typescript
+interface WorldAudioContextValue {
+  /** The shared AudioContext for world sound. Never close() or suspend() it */
+  getContext: () => AudioContext
+  /** Node to connect sound to, instead of context.destination */
+  getDestination: () => AudioNode
+}
+```
+
 ## ItemContextValue
 
 Value returned by `useItem()`. Contains the unique placement ID for the item.

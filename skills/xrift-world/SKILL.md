@@ -11,7 +11,7 @@ A guide for creating and modifying WebXR worlds for the XRift platform.
 
 - [API Reference](references/api-reference.md) - Full specification of all hooks, components, and constants in `@xrift/world-components`
 - [Code Templates](references/code-templates.md) - Implementation patterns for GLB models, textures, Skybox, interactions, and more
-- [Type Definitions](references/type-definitions.md) - Type definitions for User, PlayerMovement, VRTrackingData, TeleportDestination, WorldInfo, InstanceInfo, InstanceContextValue, PortalProps, ConfirmOptions, Tag, VideoState, LogEntry, PhysicsConfig, CameraConfig, VoiceVolumeOverrideContextValue
+- [Type Definitions](references/type-definitions.md) - Type definitions for User, PlayerMovement, VRTrackingData, TeleportDestination, WorldInfo, InstanceInfo, InstanceContextValue, PortalProps, ConfirmOptions, Tag, VideoState, LogEntry, PhysicsConfig, CameraConfig, VoiceVolumeOverrideContextValue, WorldAudioContextValue
 
 ## Critical Rules (Must Follow)
 
@@ -50,6 +50,18 @@ The dev server (`npm run dev`) defaults to PC controls, so these mistakes go unn
    - Place UI as objects in 3D space: `Text` from `@react-three/drei`, panels and menus with `@react-three/uikit`
    - Load `useDefaultFont` for Japanese text, wrap in `BillboardY` to face the player, wrap in `Interactable` to make it clickable
 3. **Do not make progress depend on `Grabbable` alone.** Grabbing works on PC (pointer lock + crosshair), on smartphones and tablets (Grab / Release button), and in VR (controller grip), but not with hand tracking.
+
+## Audio (Must Follow)
+
+Play world sound through `useWorldAudio()` (`@xrift/world-components` 0.76.0+). Sound connected there follows the "World volume" each player sets, and the single shared `AudioContext` keeps many sounds from going silent on some devices.
+
+1. **Do not create an `AudioContext`** (`new AudioContext()`). Use `getContext()` from `useWorldAudio()`
+2. **Connect to `getDestination()`, not `context.destination`**
+3. **Never call `close()` / `suspend()` on it.** It is shared. Clean up with `stop()` / `disconnect()` on your nodes
+4. **Do not play `<audio>` / `new Audio()` directly** (the world volume does not apply, and `volume` is ignored on iOS). Load sound with `useLoader(AudioLoader, ...)` and play an `AudioBufferSourceNode` (see Code Templates)
+5. Do not load sound with `fetch()` on a computed URL: the upload check requires a network permission for it. `` useLoader(AudioLoader, `${baseUrl}sound.mp3`) `` needs none
+
+Video components (`VideoScreen`, `VideoPlayer`, `LiveVideoPlayer`, `Video180Sphere`) are already connected to this output.
 
 ## Instances (Must Follow)
 
