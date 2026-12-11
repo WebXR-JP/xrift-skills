@@ -862,6 +862,18 @@ input but own no vehicle transform.
 
 `SeatControlInput` gives you **which way the player wants to move**, not how far. Whether `right` means steering or strafing is for you to decide.
 
+`input.buttons` (0.77.0+) reports buttons held while seated, for things like an arcade cabinet the player sits at:
+
+- `secondary`: Shift, gamepad B, right-hand B in VR. **Use this one** for gimmicks
+- `primary`: gamepad A **only**. Jumping while seated (Space, the mobile jump button, VR A, the raise-your-hands jump) makes the player stand up, so it never reaches `primary`. Do not rely on `primary` (Space) for gimmicks
+
+To stand the local player up for game reasons (e.g. game over), call `leaveSeat()` from `useLeaveSeat()` (0.77.0+). It does nothing if the player is not seated, and uses the same exit position as jumping off.
+
+```typescript
+const { leaveSeat } = useLeaveSeat()
+const handleGameOver = useCallback(() => leaveSeat(), [leaveSeat])
+```
+
 > **Prefer this over raw `keydown` listeners.** It arrives the same way in VR and on mobile (thumbsticks, virtual joystick), and it is limited to the person seated — with raw keys, someone who is not aboard can press W and move things on their own screen, drifting out of sync with everyone else.
 
 ### Vehicle
