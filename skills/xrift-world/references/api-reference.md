@@ -288,6 +288,30 @@ const { setOverride, clearOverride } = useVoiceVolumeOverride()
 setOverride(speakerUserId, 1.0)
 ```
 
+### useWorldAudio()
+
+Hook returning the output for world sound (v0.76.0+). Use it instead of `new AudioContext()` and `context.destination`. Sound connected to `getDestination()` follows the player's "World volume" setting, and the `AudioContext` is one shared with the platform.
+
+**Returns**: `WorldAudioContextValue`
+| Property | Type | Description |
+|----------|------|-------------|
+| `getContext` | `() => AudioContext` | The shared `AudioContext` for world sound |
+| `getDestination` | `() => AudioNode` | Node to connect sound to (instead of `context.destination`) |
+
+```typescript
+import { useWorldAudio } from '@xrift/world-components'
+
+const { getContext, getDestination } = useWorldAudio()
+const source = getContext().createBufferSource()
+source.buffer = buffer
+source.connect(getDestination())
+source.start()
+```
+
+- Never call `close()` / `suspend()` on the context (it is shared). Clean up with `stop()` / `disconnect()`
+- Video components connect to this output automatically. three's `PositionalAudio` also works as is
+- Browsers play no sound before the first user interaction. In production the click to enter handles it; in `DevEnvironment`, click the screen once first
+
 ### useDefaultFont(locales)
 
 Hook for loading multilingual MSDF fonts for UIKit (`@pmndrs/uikit`). Fonts are also registered globally via `setGlobalProperties` on load, so `fontFamily="ja"` works without explicitly passing `fontFamilies` to `Container`.

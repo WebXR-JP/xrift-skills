@@ -372,6 +372,63 @@ export const StagePodium = () => {
 }
 ```
 
+## World Audio (BGM and Sound Effects)
+
+Play sound through `useWorldAudio()` so it follows the player's "World volume". Load files with `useLoader(AudioLoader, ...)` (no network permission needed) and play an `AudioBufferSourceNode`.
+
+```typescript
+import { useCallback, useEffect } from 'react'
+import { useLoader } from '@react-three/fiber'
+import { AudioLoader } from 'three'
+import { Interactable, useWorldAudio, useXRift } from '@xrift/world-components'
+
+// Looping BGM from public/bgm.mp3
+export const Bgm = () => {
+  const { baseUrl } = useXRift()
+  const { getContext, getDestination } = useWorldAudio()
+  const buffer = useLoader(AudioLoader, `${baseUrl}bgm.mp3`)
+
+  useEffect(() => {
+    const source = getContext().createBufferSource()
+    source.buffer = buffer
+    source.loop = true
+    source.connect(getDestination()) // not context.destination
+    source.start()
+
+    return () => {
+      // Never close() the shared AudioContext
+      source.stop()
+      source.disconnect()
+    }
+  }, [buffer, getContext, getDestination])
+
+  return null
+}
+
+// Sound effect: create a new AudioBufferSourceNode per play (single-use)
+export const Bell = () => {
+  const { baseUrl } = useXRift()
+  const { getContext, getDestination } = useWorldAudio()
+  const buffer = useLoader(AudioLoader, `${baseUrl}bell.mp3`)
+
+  const handleInteract = useCallback(() => {
+    const source = getContext().createBufferSource()
+    source.buffer = buffer
+    source.connect(getDestination())
+    source.start()
+  }, [buffer, getContext, getDestination])
+
+  return (
+    <Interactable id="bell" onInteract={handleInteract} interactionText="Ring">
+      <mesh>
+        <sphereGeometry args={[0.3]} />
+        <meshStandardMaterial color="gold" />
+      </mesh>
+    </Interactable>
+  )
+}
+```
+
 ## Instance Event (Reaction)
 
 Send custom events to the other users in the instance. The sender does not receive its own event, so update local state when emitting.
