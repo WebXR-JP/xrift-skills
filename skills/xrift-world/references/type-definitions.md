@@ -430,8 +430,19 @@ Steering input for a driver seat (passed to `onControlInput`).
 interface SeatControlInput {
   forward: number  // forward +1, backward -1 (W / S)
   right: number    // right +1, left -1 (D / A)
+  buttons: SeatControlButtons  // 0.77.0+
+}
+
+interface SeatControlButtons {
+  primary: boolean    // gamepad A only — not recommended (see below)
+  secondary: boolean  // Shift, gamepad B, right-hand B in VR
 }
 ```
+
+`buttons` are `true` while held. Jumping while seated (Space, the mobile jump button, VR A, the
+raise-your-hands jump) makes the player stand up and never reaches `primary`; only gamepad A does
+(gamepad players stand up by holding ≡). Do not rely on `primary` (Space) for gimmicks — use
+`secondary`.
 
 These express **which way the player wants to move**, not how far. A car reads `right` as steering; a hovercraft may read it as strafing.
 
