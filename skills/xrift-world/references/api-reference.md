@@ -172,6 +172,27 @@ teleport({ position: [50, 0, 30], yaw: 180 })
 
 [useTeleport Documentation](https://docs.xrift.net/world-components/components/#useteleport)
 
+### useChat()
+
+Hook for posting text to the chat of everyone in the instance (goal / score announcements, dice results, etc.).
+
+**Returns**: `{ postMessage: (text: string) => void }`
+
+- Shown with the world name as the sender (the item name when called inside an item), together with the name of the person who triggered it
+- Not shown above avatars, not read aloud, URLs are not linked
+- Limits: 200 characters, 5 lines (`\n`), 5 messages per 10 seconds per person. Over-limit messages are silently dropped
+- **Call it only on the device of the person who acted** (e.g. inside `onInteract`). World code runs on every participant's device, so calling it from a timer or a `useInstanceState` change posts the same message once per participant
+- Outside the platform (`DevEnvironment`) it only logs to the console
+
+```typescript
+import { useChat } from '@xrift/world-components'
+
+const { postMessage } = useChat()
+postMessage('Goal!')
+```
+
+[useChat Documentation](https://docs.xrift.net/world-components/components/#usechat)
+
 ### useBillboardY()
 
 Hook that returns a ref which automatically rotates the target Object3D to face the camera on the Y-axis only each render pass. Uses a sentinel Mesh's `onBeforeRender` internally, so it works correctly with Mirror (Reflector) — the virtual camera is used for rotation calculation during mirror render passes.

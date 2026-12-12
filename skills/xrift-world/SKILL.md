@@ -71,6 +71,13 @@ An instance is one room of a world. It exists only while someone is in it: **5 m
 2. **Use an instance ID only for a persistent instance** (`<Portal instanceId>`, `useInstance`, `navigateToInstance`). A portal to an ordinary instance loses its destination once that room empties
 3. **State that must outlive the instance goes in `useWorldStorage`**, not `useInstanceState`
 
+## Chat Messages (Must Follow)
+
+`useChat().postMessage(text)` posts to the chat of **everyone** in the instance.
+
+1. **Call it only on the device of the person who acted** (inside `onInteract`, a local key/button handler, etc.). World code runs on every participant's device: calling it from a timer, `useFrame`, or a `useInstanceState` change posts the same message once per participant
+2. Keep it short: 200 characters, 5 lines, 5 messages per 10 seconds per person. Over-limit messages are silently dropped
+
 ## Project Overview
 
 - **Purpose**: WebXR worlds for the XRift platform
