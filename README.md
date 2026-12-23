@@ -3,7 +3,7 @@
 [English](README.en.md)
 
 XRift で開発するための [Agent Skills](https://github.com/vercel-labs/skills)。
-AI コーディングエージェント（Claude Code, Cursor, Copilot, Codex 等）が、XRift のワールド制作、ワールドやアイテムのアップロード、Public API を使ったデータ取得を行う際に必要な情報を提供します。
+AI コーディングエージェント（Claude Code, Cursor, Copilot, Codex 等）が、XRift のワールド制作、ワールドやアイテムのアップロード、Public API を使ったデータ取得やインスタンス作成を行う際に必要な情報を提供します。
 
 ## インストール
 
@@ -33,11 +33,11 @@ XRift プラットフォーム用 WebXR ワールド制作ガイド。
 
 ### xrift-public-api
 
-API キーを使って Public API v1（REST）から XRift のデータを読むためのガイド。ボット・ダッシュボード・外部ツールの開発向け。
+API キーを使って Public API v1（REST）から XRift のデータを読んだり、インスタンスを作ったり、アバターを切り替えたりするためのガイド。ボット・ダッシュボード・外部ツールの開発向け。
 
-- **SKILL.md** - 最重要ルール、認証、スコープ、ページ指定の規則、レート制限、マーケットプレイス・イベント・フレンドの考え方
-- **references/api-reference.md** - ワールド・ユーザー・インスタンス・マーケットプレイス・イベント・フレンド・統計の全エンドポイントの仕様
-- **references/code-templates.md** - fetch を使った最小のクライアント、全ページの取得、イベントの取得、オンラインのフレンドの取得、エラー処理のコード例
+- **SKILL.md** - 最重要ルール、認証、スコープ、ページ指定の規則、レート制限、マーケットプレイス・イベント・フレンド・インスタンス作成・アバターの考え方
+- **references/api-reference.md** - ワールド・ユーザー・インスタンス・マーケットプレイス・イベント・フレンド・アバター・統計の全エンドポイントの仕様
+- **references/code-templates.md** - fetch を使った最小のクライアント、全ページの取得、イベントの取得、オンラインのフレンドの取得、インスタンスの作成、アバターの切り替え、エラー処理のコード例
 
 ## 更新
 
