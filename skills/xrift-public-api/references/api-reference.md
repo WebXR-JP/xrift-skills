@@ -2,7 +2,7 @@
 
 **Base URL**: `https://api.xrift.net/api/public/v1`
 
-Every request needs `Authorization: Bearer <API key or CLI token>`. Lists return `{ data: [...], pagination: { total, limit, offset } }`; single resources return `{ data: {...} }`; errors return `{ error: string }`.
+Send `Authorization: Bearer <API key or CLI token>` with every request. Lists return `{ data: [...], pagination: { total, limit, offset } }`; single resources return `{ data: {...} }`; errors return `{ error: string }`.
 
 Common pagination parameters (where listed):
 
@@ -32,12 +32,20 @@ Worlds whose name, description, or creator name contains the keyword. **Scope**:
 
 ### `GET /worlds/popular`
 
-Popularity ranking. **Scope**: `read:worlds`. The response also includes `period`.
+Popularity ranking by number of visits. **Scope**: `read:worlds`. The response also includes `period`.
 
 | Parameter | Default | Description |
 |---|---|---|
-| `period` | `all` | `all` / `week` / `month` (`400` otherwise) |
+| `period` | `all` | `all` / `week` (last 7 days) / `month` (last 30 days). `400` otherwise |
 | `limit`, `offset` | - | Pagination |
+
+**Without an `Authorization` header** this endpoint responds with reduced content instead of `401`:
+
+- Always the all-time ranking. `period` is ignored (even an invalid value) and isn't in the response
+- `limit` defaults to 6, maximum 20
+- Each world has only `id`, `name`, `description`, `thumbnailUrl`
+
+With the header, an invalid key is `401` and a missing scope is `403`; it never falls back to the reduced content.
 
 ### `GET /worlds/:id`
 
@@ -132,6 +140,9 @@ Instance object (main fields):
 | `maxCapacity` | number | Maximum number of people the instance accepts |
 | `isPublic` | boolean | |
 | `allowGuests` | boolean | Whether unregistered guests can join |
+| `joinPolicy` | string | Who can join: `anyone` / `friends` (the owner's friends) / `group` (members of `group`). `friends` and `group` instances always have `isPublic: false` and `allowGuests: false` |
+| `groupId` | string \| null | The group, when `joinPolicy` is `group`. `null` if the group was deleted |
+| `group` | `{ id, name }` \| null | Same condition as `groupId` |
 | `kind` | string | `MANUAL` (created by a user) / `EVENT` (event venue) / `SOLO` |
 | `eventId` | string \| null | The event this instance hosts, when `kind` is `EVENT` |
 | `persistent` | boolean | XRift Plus permanent instance |
@@ -145,7 +156,43 @@ Instance object (main fields):
 
 ### `GET /instances/:id`
 
-Instance details. **Scope**: `read:instances`. `404 { "error": "Instance not found" }`. Private instances are not listed but can be fetched by ID.
+Instance details. **Scope**: `read:instances`. `404 { "error": "Instance not found" }`. Unlisted instances (`isPublic: false`) don't appear in lists but can be fetched by ID. Instances restricted by `joinPolicy` (`friends` / `group`) return `404` unless the key owner is allowed to join.
+
+### `POST /instances`
+
+Create an instance owned by the key owner. **Scope**: `write:instances`. Returns `201 { "data": Instance }`.
+
+JSON body (`null` is treated as omitted):
+
+| Field | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `worldId` | string | Yes | - | World ID |
+| `name` | string | - | `#` + 5 random digits (e.g. `#46923`) | Up to 50 characters after trimming. Whitespace only counts as omitted |
+| `maxCapacity` | integer | - | 20 | 1–100 |
+| `isPublic` | boolean | - | `true` | `true` = listed to everyone. `false` = unlisted, but anyone with the URL can join |
+| `allowGuests` | boolean | - | `true` | Whether unregistered guests can join |
+| `joinPolicy` | string | - | `anyone` | `anyone` / `friends` / `group`. Anything but `anyone` forces `isPublic` and `allowGuests` to `false` |
+| `groupId` | string | When `joinPolicy` is `group` | - | The key owner must be an owner or admin of the group. Ignored for other policies. It's the ID in the group page URL (`https://app.xrift.net/groups/{id}`) |
+| `persistent` | boolean | - | `false` | Permanent instance. Needs a free slot (XRift Plus) |
+
+**Omitting everything but `worldId` creates a public instance.**
+
+```json
+{ "worldId": "world-uuid", "name": "Weekly meetup", "joinPolicy": "friends" }
+```
+
+Join URL: `https://app.xrift.net/instance/{id}`. If nobody joins, the instance is deleted after about 5 minutes (unless permanent).
+
+**Limit**: 10 per 10 minutes per user, across all API keys and CLI tokens. Input validation errors don't count; requests rejected after validation (world not found, group role, and so on) do.
+
+| Status | Response `error` |
+|---|---|
+| 400 | `Request body must be a JSON object` / `worldId is required` / `name must be a string of at most 50 characters` / `maxCapacity must be an integer between 1 and 100` / `isPublic must be a boolean` (same for `allowGuests`, `persistent`) / `joinPolicy must be one of: anyone, friends, group` / `groupId is required when joinPolicy is "group"` |
+| 400 | `You must be an owner or admin of the specified group.` (also when the group doesn't exist) |
+| 403 | `Persistent instance limit reached.` with `code: "PERSISTENT_LIMIT_EXCEEDED"` |
+| 404 | `World not found` |
+| 409 | `This world is not available yet (review not completed).` |
+| 429 | `Too many instances created. Please wait a while.` with `Retry-After` (seconds) |
 
 ---
 
@@ -298,6 +345,56 @@ Online friend object:
 
 ---
 
+## Avatars
+
+Only the API key owner's own avatars.
+
+### `GET /avatars`
+
+**Scope**: `read:avatars`. No pagination — the response is `{ "data": [...], "totalCount": number }`.
+
+Avatar object:
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | string | Avatar ID |
+| `type` | string | `CUSTOM_UPLOAD` / `SYSTEM_DEFAULT` |
+| `name` | string | |
+| `thumbnailUrl` | string \| null | |
+| `vrmUrl` | string \| null | VRM file URL. `null` when `versionStatus` is `unsupported` |
+| `isActive` | boolean | Whether it is in use |
+| `fileSize` | number \| null | Bytes (a number here, unlike marketplace items) |
+| `createdAt` | string | ISO 8601 |
+| `version` | number | Avatar specification version |
+| `versionStatus` | string | `supported` / `deprecated` / `unsupported` (can't be activated) |
+
+### `GET /avatars/active`
+
+The avatar in use. **Scope**: `read:avatars`. `{ "data": Avatar }`, or `{ "data": null }` when the user has switched back to the default avatar.
+
+### `GET /avatars/:id`
+
+**Scope**: `read:avatars`. `404 { "error": "Avatar not found" }` if it doesn't exist or belongs to someone else.
+
+### `PATCH /avatars/:id/activate`
+
+Switch to this avatar. **Scope**: `write:avatars`. No request body. Returns `{ "data": Avatar }`. If the owner is in an instance, everyone there sees the change.
+
+| Status | Response `error` |
+|---|---|
+| 400 | `This avatar uses an unsupported version. Please upload a new avatar.` |
+| 404 | `Avatar not found` (also for someone else's avatar) |
+| 409 | `This avatar has not finished uploading.` |
+| 429 | `Too many avatar changes. Please wait a moment.` with `Retry-After` (seconds) |
+
+### `PATCH /avatars/activate-default`
+
+Switch back to the default avatar. **Scope**: `write:avatars`. No request body. Returns `{ "data": null }`. Uploaded avatars are kept. Same `429` as above.
+
+**Limit**: 5 switches per minute per user, both `PATCH` endpoints combined, across all API keys and CLI tokens.
+
+---
+
 ## Stats
 
 ### `GET /stats`
@@ -321,7 +418,9 @@ Platform totals. **No scope required** (any valid key).
 | Status | Response |
 |---|---|
 | 401 | `Authentication required` / `Invalid token format` / `Invalid API key` / `API key is deactivated` / `API key has expired` / `Invalid CLI token` / `CLI token has expired` |
-| 403 | `Insufficient scope. Required: read:xxx` |
+| 403 | `Insufficient scope. Required: read:xxx` / `Account is banned` |
 | 429 | `Rate limit exceeded` |
 
 Rate limit headers (API keys only): `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` (Unix time in seconds). The default limit is 1,000 requests per hour.
+
+`POST /instances` and `PATCH /avatars/...` have additional per-user limits. Their `429` includes `Retry-After` (seconds); use it instead of `X-RateLimit-Reset`, which refers to the hourly limit.

@@ -3,7 +3,7 @@
 [日本語](README.md)
 
 [Agent Skills](https://github.com/vercel-labs/skills) for developing with XRift.
-Provides essential information for AI coding agents (Claude Code, Cursor, Copilot, Codex, etc.) when building XRift worlds, uploading worlds and items, and fetching data from the Public API.
+Provides essential information for AI coding agents (Claude Code, Cursor, Copilot, Codex, etc.) when building XRift worlds, uploading worlds and items, and fetching data or creating instances through the Public API.
 
 ## Installation
 
@@ -33,11 +33,11 @@ A guide for programmatically uploading worlds and items with `@xrift/sdk`.
 
 ### xrift-public-api
 
-A guide for reading XRift data from the Public API v1 (REST) with an API key. For building bots, dashboards, and external tools.
+A guide for reading XRift data, creating instances, and switching avatars through the Public API v1 (REST) with an API key. For building bots, dashboards, and external tools.
 
-- **SKILL.md** - Critical rules, authentication, scopes, pagination rules, rate limits, marketplace, event, and friend concepts
-- **references/api-reference.md** - Specification of every endpoint: worlds, users, instances, marketplace, events, friends, and stats
-- **references/code-templates.md** - `fetch` examples: a minimal client, fetching all pages, events, online friends, error handling
+- **SKILL.md** - Critical rules, authentication, scopes, pagination rules, rate limits, and how marketplace, events, friends, instance creation, and avatars work
+- **references/api-reference.md** - Specification of every endpoint: worlds, users, instances, marketplace, events, friends, avatars, and stats
+- **references/code-templates.md** - `fetch` examples: a minimal client, fetching all pages, events, online friends, creating an instance, switching avatars, error handling
 
 ## Updating
 
