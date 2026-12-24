@@ -625,6 +625,33 @@ useFrame(() => {
 
 ---
 
+### useLanguage()
+
+Hook returning the language selected in XRift (`@xrift/world-components` 0.80.0+). Use it to show signs, descriptions, images, and audio in each viewer's language. Works in worlds and items.
+
+**Returns**: `Language` = `'ja' | 'en' | 'ko'`. Re-renders when the player switches languages.
+
+**Principles**:
+- The language is **per viewer**: people in the same instance can use different languages. Never store translated text in `useInstanceState` / `useWorldStorage` (everyone would see the writer's language). Share an ID or state name and pick the language when displaying it
+- Fall back to a language you always provide (`TEXTS[language] ?? TEXTS.en`), so text is never empty if a language is added later
+- Text shown by `@xrift/world-components` components (portals, video players, etc.) switches automatically
+- The `'ja'` font of `useDefaultFont` has no Hangul. Show Korean with `Text` from `@react-three/drei`, not UIKit
+- Test locally: worlds switch with "言語（Language）" in the `DevEnvironment` dashboard (☰ or Esc). For items, wrap the item in `<XRiftProvider baseUrl="/" language="en">` in `dev.tsx` (Japanese if omitted)
+
+```typescript
+import { Text } from '@react-three/drei'
+import { type Language, useLanguage } from '@xrift/world-components'
+
+const WELCOME: Record<Language, string> = { ja: 'ようこそ', en: 'Welcome', ko: '환영합니다' }
+
+const WelcomeSign = () => {
+  const language = useLanguage()
+  return <Text fontSize={0.3}>{WELCOME[language] ?? WELCOME.en}</Text>
+}
+```
+
+---
+
 ## Components
 
 ### Interactable
@@ -1280,6 +1307,8 @@ Import from `@xrift/world-components/dev` (0.75.0+; up to 0.74.x it was exported
 VR (0.67.0+): the "🥽 Enter VR" button at the top right enters VR (the "VR に入る" button at the bottom up to 0.73.x). On `localhost` without a headset, an emulator (Meta Quest 3) is installed when the button is pressed. Controls match production: left stick moves, right stick snap-turns 45°, A jumps / stands up from a seat, trigger (or hand pinch) interacts and sits. Grip grabbing works the same as production from 0.68.0 (touch or ray, both snap to the palm; trigger of the holding hand to use). For a real headset, run `npm run dev:vr` (HTTPS + `--host`) and open `https://<PC IP>:5173`.
 
 Debug window (0.74.0+): the ☰ button at the top right (or Esc when the pointer is not locked) opens the same dashboard as production. Turning on the debug window under the developer settings shows FPS, geometry / texture counts, estimated VRAM, and the local player's position and movement state on the left of the screen. Use it to check positions while placing objects and to watch VRAM. The setting is kept in localStorage.
+
+Language (0.80.0+): "言語（Language）" in the same dashboard switches the value `useLanguage()` returns and the text of the components. The setting is kept in localStorage.
 
 **Props**:
 | Prop | Type | Required | Description |
