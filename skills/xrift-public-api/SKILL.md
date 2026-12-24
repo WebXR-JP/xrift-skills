@@ -178,5 +178,5 @@ Validation messages on marketplace and event endpoints are in Japanese (for exam
 
 ## Related Resources
 
-- [XRift Documentation: Public API v1](https://xrift-docs.vercel.app/public-api/v1)
+- [XRift Documentation: Public API v1](https://docs.xrift.net/public-api/v1)
 - `xrift-sdk` skill — uploading worlds and items
