@@ -157,6 +157,33 @@ export const TeleportButton = () => {
 }
 ```
 
+## Chat Message (Interactable Method)
+
+Post to everyone's chat when someone presses a button. `onInteract` runs only on the device of the person who pressed it, so the message is posted once (do not call `postMessage` from a timer or a `useInstanceState` change: it would be posted once per participant).
+
+```typescript
+import { useCallback } from 'react'
+import { useChat, useUsers, Interactable } from '@xrift/world-components'
+
+export const GoalFlag = () => {
+  const { postMessage } = useChat()
+  const { localUser } = useUsers()
+
+  const handleGoal = useCallback(() => {
+    postMessage(`${localUser?.displayName ?? 'Someone'} reached the goal!`)
+  }, [postMessage, localUser])
+
+  return (
+    <Interactable id="goal-flag" onInteract={handleGoal} interactionText="Goal">
+      <mesh>
+        <boxGeometry args={[0.2, 2, 0.2]} />
+        <meshStandardMaterial color="gold" />
+      </mesh>
+    </Interactable>
+  )
+}
+```
+
 ## Teleport (Sensor Method)
 
 Warp zone pattern that teleports on contact.
