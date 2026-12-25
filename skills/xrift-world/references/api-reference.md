@@ -98,6 +98,34 @@ const { localUser, remoteUsers, getMovement, getLocalMovement, getAvatarHeight, 
 
 > `getAvatarHeight` / `getLocalAvatarHeight` are optional. Use optional chaining (`?.`) when calling. Default: `{ height: 1.5, eyeHeight: 1.35 }`
 
+### useMutedUserIds()
+
+Hook returning the ids of everyone whose microphone is muted, including the local user (`@xrift/world-components` 0.81.0+). Works in worlds and items.
+
+**Returns**: `ReadonlySet<string>`. Same ids as `User.id` from `useUsers()` (the local user is `localUser.id`). When someone mutes or unmutes, only the components using this hook re-render.
+
+**Principles**:
+- In the list: people whose microphone is off (the same people who have the mute mark on their name tag)
+- Not in the list: people whose microphone is on (even if silent), people whose state is not known yet (e.g. before they connect to voice), and people whose voice volume the viewer has only turned down to 0. So a missing id does not mean the person is talking
+- `remoteUsers.every(...)` is also `true` when nobody else is in the instance. Check `remoteUsers.length > 0` too if that matters
+- Test locally: "ミュート" (Mute) in the `DevEnvironment` dashboard (☰ or Esc) switches the local user's mute. Other people's mute cannot be tested there, since the local user is alone
+
+```typescript
+import { Text } from '@react-three/drei'
+import { useMutedUserIds, useUsers } from '@xrift/world-components'
+
+const MuteSign = () => {
+  const { localUser, remoteUsers } = useUsers()
+  const mutedUserIds = useMutedUserIds()
+
+  const isMuted = localUser !== null && mutedUserIds.has(localUser.id)
+  // Also true when nobody else is here
+  const isQuiet = remoteUsers.every((user) => mutedUserIds.has(user.id))
+
+  return <Text fontSize={0.3}>{isMuted ? 'Muted' : isQuiet ? 'All quiet' : 'Chatting'}</Text>
+}
+```
+
 ### useSpawnPoint()
 
 Hook for getting the spawn point.
@@ -1309,6 +1337,8 @@ VR (0.67.0+): the "🥽 Enter VR" button at the top right enters VR (the "VR に
 Debug window (0.74.0+): the ☰ button at the top right (or Esc when the pointer is not locked) opens the same dashboard as production. Turning on the debug window under the developer settings shows FPS, geometry / texture counts, estimated VRAM, and the local player's position and movement state on the left of the screen. Use it to check positions while placing objects and to watch VRAM. The setting is kept in localStorage.
 
 Language (0.80.0+): "言語（Language）" in the same dashboard switches the value `useLanguage()` returns and the text of the components. The setting is kept in localStorage.
+
+Mute (0.81.0+): "ミュート" (Mute) in the same dashboard adds the local user to or removes them from the list `useMutedUserIds()` returns. The setting is kept in localStorage.
 
 **Props**:
 | Prop | Type | Required | Description |
