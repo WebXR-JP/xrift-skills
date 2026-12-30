@@ -85,7 +85,7 @@ Hook for getting user information and positions.
 |----------|------|-------------|
 | `localUser` | `User` | Current user's information |
 | `remoteUsers` | `User[]` | List of other users |
-| `getMovement(socketId)` | `(id: string) => PlayerMovement \| null` | Get movement data for a specific user |
+| `getMovement(userId)` | `(id: string) => PlayerMovement \| undefined` | Get movement data for a specific user |
 | `getLocalMovement()` | `() => PlayerMovement` | Get current user's movement data |
 | `getAvatarHeight?(userId)` | `(id: string) => AvatarHeight \| undefined` | Get avatar height data for a specific user |
 | `getLocalAvatarHeight?()` | `() => AvatarHeight` | Get current user's avatar height data |
@@ -297,24 +297,31 @@ const enter = async () => {
 
 ### useVoiceVolumeOverride()
 
-Hook for overriding specific user's voice chat volume. Used for stages or podiums.
+Hook for overriding how loud each remote user's voice sounds **to the local user**. Used for stages, podiums, or separating voices by room.
 
 > Renamed from `useAudioVolume` in v0.34.0. Old name still works but is deprecated.
 
 **Returns**:
 | Property | Type | Description |
 |----------|------|-------------|
-| `setOverride` | `(userId: string, volume: number) => void` | Set volume override |
-| `clearOverride` | `(userId: string) => void` | Clear override |
-| `clearAll` | `() => void` | Clear all overrides |
-| `getOverrides` | `() => ReadonlyMap<string, number>` | Get current overrides |
+| `setOverride` | `(userId: string, volume: number) => void` | Override how loud the given remote user sounds to you (`0`–`1`) |
+| `clearOverride` | `(userId: string) => void` | Remove the override and return to distance-based volume |
+| `clearAll` | `() => void` | Remove all overrides |
+| `getOverrides` | `() => ReadonlyMap<string, number>` | Get the current overrides (userId → volume) |
 
 ```typescript
 import { useVoiceVolumeOverride } from '@xrift/world-components'
 
-const { setOverride, clearOverride } = useVoiceVolumeOverride()
-setOverride(speakerUserId, 1.0)
+const { setOverride, clearOverride, clearAll } = useVoiceVolumeOverride()
+setOverride(remoteUser.id, 1) // remoteUser: an entry of useUsers().remoteUsers
 ```
+
+- Only the calling client's hearing changes. Nothing is synced, and passing the local user's id does not make their voice louder for others. To change what everyone hears, every client must check each remote user's position (`getMovement`) and decide the override itself. See the [stage example](code-templates.md#voice-volume-override-stagepodium)
+- `volume` is clamped to `0`–`1`. `0` is silent, `1` is as loud as someone right next to you
+- While set, the value replaces distance attenuation
+- Call `clearAll()` on unmount. Overrides are not removed automatically and can still apply to the same users in the next world
+- Affects voice chat and the chat readout, not screen share audio or chat text
+- Does nothing in `DevEnvironment` (`getOverrides()` stays empty). Check it in the uploaded world with two or more people
 
 ### useWorldAudio()
 
