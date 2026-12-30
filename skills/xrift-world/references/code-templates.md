@@ -330,47 +330,57 @@ const rotation = getBillboardYRotation(cameraWorldPos, targetWorldPos)
 dummy.rotation.y = rotation
 ```
 
-## Audio Volume Override (Stage/Podium)
+## Voice Volume Override (Stage/Podium)
 
-Override specific user's audio volume for stages or podiums.
+Make people on the stage clearly audible from anywhere. `setOverride` only changes what the calling client hears and is not synced, so every client checks where each remote user is and decides the override per user. Never call it for the local user: it does not make your voice louder for others.
 
 ```typescript
-import { useCallback } from 'react'
-import { useVoiceVolumeOverride } from '@xrift/world-components'
-import { RigidBody } from '@react-three/rapier'
+import { useEffect } from 'react'
+import { useUsers, useVoiceVolumeOverride } from '@xrift/world-components'
 
-export const StagePodium = () => {
-  const { setOverride, clearOverride } = useVoiceVolumeOverride()
+const UPDATE_INTERVAL_MS = 200
 
-  const handleEnter = useCallback(
-    (userId: string) => {
-      setOverride(userId, 1.0) // Amplify speaker's voice to all
-    },
-    [setOverride],
-  )
+// Stage area (world coordinates)
+const STAGE = { minX: -3, maxX: 3, minZ: -8, maxZ: -4 }
 
-  const handleLeave = useCallback(
-    (userId: string) => {
-      clearOverride(userId)
-    },
-    [clearOverride],
-  )
+const isOnStage = (position: { x: number; z: number } | undefined) =>
+  position !== undefined &&
+  position.x > STAGE.minX &&
+  position.x < STAGE.maxX &&
+  position.z > STAGE.minZ &&
+  position.z < STAGE.maxZ
 
-  return (
-    <RigidBody
-      type="fixed"
-      sensor
-      onIntersectionEnter={() => handleEnter('local-user')}
-      onIntersectionExit={() => handleLeave('local-user')}
-    >
-      <mesh>
-        <cylinderGeometry args={[1, 1, 0.2, 32]} />
-        <meshStandardMaterial color="gold" />
-      </mesh>
-    </RigidBody>
-  )
+// Place one inside World. It runs on every participant's client
+export const StageVoice = () => {
+  const { remoteUsers, getMovement } = useUsers()
+  const { setOverride, clearOverride, clearAll, getOverrides } = useVoiceVolumeOverride()
+
+  useEffect(() => {
+    const update = () => {
+      remoteUsers.forEach((user) => {
+        const onStage = isOnStage(getMovement(user.id)?.position)
+        // Each call rebuilds the list, so call only when something changed
+        if (onStage === getOverrides().has(user.id)) return
+        if (onStage) setOverride(user.id, 1)
+        else clearOverride(user.id)
+      })
+    }
+
+    update()
+    // useFrame stops while another tab is in front, so use a timer
+    const intervalId = window.setInterval(update, UPDATE_INTERVAL_MS)
+    return () => {
+      window.clearInterval(intervalId)
+      // Overrides outlive this component, so remove them
+      clearAll()
+    }
+  }, [remoteUsers, getMovement, setOverride, clearOverride, clearAll, getOverrides])
+
+  return null
 }
 ```
+
+To separate voices by room, also find the local user's room with `getLocalMovement()`, then set `0` for users in a different room and `1` for users in the same room.
 
 ## World Audio (BGM and Sound Effects)
 
@@ -507,7 +517,7 @@ export const UserTracker = () => {
 
     // Remote player positions
     remoteUsers.forEach((user) => {
-      const movement = getMovement(user.socketId)
+      const movement = getMovement(user.id)
       if (movement) {
         console.log(`${user.displayName}:`, movement.position)
       }
