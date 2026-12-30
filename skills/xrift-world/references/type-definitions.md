@@ -584,7 +584,7 @@ interface VoiceVolumeOverrideContextValue {
   setOverride: (userId: string, volume: number) => void
   /** Return the user to distance-based volume */
   clearOverride: (userId: string) => void
-  /** Call on unmount. Otherwise overrides can carry over to the next world */
+  /** Call on unmount. Overrides outlive the component that set them */
   clearAll: () => void
   /** Always empty in DevEnvironment (setOverride does nothing there) */
   getOverrides: () => ReadonlyMap<string, number>

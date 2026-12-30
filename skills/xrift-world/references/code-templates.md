@@ -371,7 +371,7 @@ export const StageVoice = () => {
     const intervalId = window.setInterval(update, UPDATE_INTERVAL_MS)
     return () => {
       window.clearInterval(intervalId)
-      // Otherwise the overrides can stay in effect in the next world
+      // Overrides outlive this component, so remove them
       clearAll()
     }
   }, [remoteUsers, getMovement, setOverride, clearOverride, clearAll, getOverrides])

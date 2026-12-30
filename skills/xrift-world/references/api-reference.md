@@ -319,7 +319,7 @@ setOverride(remoteUser.id, 1) // remoteUser: an entry of useUsers().remoteUsers
 - Only the calling client's hearing changes. Nothing is synced, and passing the local user's id does not make their voice louder for others. To change what everyone hears, every client must check each remote user's position (`getMovement`) and decide the override itself. See the [stage example](code-templates.md#voice-volume-override-stagepodium)
 - `volume` is clamped to `0`–`1`. `0` is silent, `1` is as loud as someone right next to you
 - While set, the value replaces distance attenuation
-- Call `clearAll()` on unmount. Overrides are not removed automatically and can still apply to the same users in the next world
+- Call `clearAll()` on unmount. Overrides outlive the component that set them and keep applying to those users
 - Affects voice chat and the chat readout, not screen share audio or chat text
 - Does nothing in `DevEnvironment` (`getOverrides()` stays empty). Check it in the uploaded world with two or more people
 
