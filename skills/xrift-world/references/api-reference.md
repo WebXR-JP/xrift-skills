@@ -1352,11 +1352,11 @@ Mute (0.81.0+): "ミュート" (Mute) in the same dashboard adds the local user 
 |------|------|----------|-------------|
 | `children` | `ReactNode` | Yes | World content |
 | `camera` | `CameraConfig` | No | Camera settings |
-| `moveSpeed` | `number` | No | Movement speed (default: 5.0) |
+| `moveSpeed` | `number` | No | Movement speed (default: 5.0). Takes precedence over `physicsConfig.moveSpeed` |
 | `shadows` | `boolean` | No | Enable shadows (default: true) |
 | `spawnPosition` | `[number, number, number]` | No | Spawn position (default: [0.11, 1.6, 7.59]) |
 | `respawnThreshold` | `number` | No | Respawn height threshold (default: -10) |
-| `physicsConfig` | `PhysicsConfig` | No | Physics settings |
+| `physicsConfig` | `PhysicsConfig` | No | Physics settings. Pass `world.physics` from `xrift.json` to test with the production gravity, jump, and walking speed (`moveSpeed`: 0.82.0+) |
 | `items` | `Record<string, ComponentType>` | No | Local item components injected into `<Item itemId>` (itemId → component). IDs not in this map load the production bundle via the `xriftDev()` dev-server proxy. Every ID, local or not, must also be declared in `xrift.json` `world.items` |
 | `worldStorageKey` | `string` | No | localStorage key for World Storage (default: `xrift-dev-world-storage`, 0.70.0+). Locally, `useWorldStorage` values persist across reloads with production limits and error codes |
 

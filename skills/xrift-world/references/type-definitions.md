@@ -558,6 +558,7 @@ Physics settings for `DevEnvironment`.
 interface PhysicsConfig {
   gravity?: number             // Default: 9.81
   allowInfiniteJump?: boolean  // Default: true
+  moveSpeed?: number           // Walking speed in m/s, clamped to 1–15. Default: 5 (0.82.0+)
 }
 ```
 
