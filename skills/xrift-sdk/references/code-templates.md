@@ -107,7 +107,7 @@ console.log(`Updated version: ${result.versionNumber}`);
 const result = await client.worlds.upload(files, {
   name: 'Physics World',
   physics: {
-    gravity: -9.8,
+    gravity: 9.81,
     allowInfiniteJump: false,
   },
   camera: {

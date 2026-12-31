@@ -86,7 +86,7 @@ interface UploadProgress {
 
 ```typescript
 interface PhysicsConfig {
-  gravity?: number;            // Gravity value (default: -9.8)
+  gravity?: number;            // Gravity strength, positive value (default: 9.81)
   allowInfiniteJump?: boolean; // Allow jumping in mid-air
 }
 ```
