@@ -380,7 +380,7 @@ export const StageVoice = () => {
 }
 ```
 
-To separate voices by room, also find the local user's room with `getLocalMovement()`, then set `0` for users in a different room and `1` for users in the same room.
+To keep conversations apart by room, use [`RoomZone`](api-reference.md#roomzone). Setting the volume to `0` still sends the voice to the other device, and does not separate chat or screen sharing.
 
 ## World Audio (BGM and Sound Effects)
 

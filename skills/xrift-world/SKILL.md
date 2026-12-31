@@ -71,6 +71,10 @@ An instance is one room of a world. It exists only while someone is in it: **5 m
 2. **Use an instance ID only for a persistent instance** (`<Portal instanceId>`, `useInstance`, `navigateToInstance`). A portal to an ordinary instance loses its destination once that room empties
 3. **State that must outlive the instance goes in `useWorldStorage`**, not `useInstanceState`
 
+## Rooms Inside an Instance
+
+To keep conversations apart within one world (meeting rooms, a stage), use `<RoomZone>` or `useRoomZone` (`@xrift/world-components` 0.83.0+). Voice, chat, and screen sharing then reach only people in the same room. Do not build this with `useVoiceVolumeOverride`: it only turns the volume down on the listener's device.
+
 ## Project Overview
 
 - **Purpose**: WebXR worlds for the XRift platform
