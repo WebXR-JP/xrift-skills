@@ -105,6 +105,7 @@ xrift-world-template/
 |-------|------|---------|-------------|
 | `gravity` | number | 9.81 | Gravity strength (positive value; Earth=9.81, Moon=1.62, Jupiter=24.79) |
 | `allowInfiniteJump` | boolean | true | Whether to allow infinite jumping |
+| `moveSpeed` | number | 5 | Walking speed in m/s (1–15; out-of-range values are clamped). Dashing is always 1.5x this. Also applies to flying; crouch-walking speed and jump height do not change |
 
 ```json
 {
@@ -119,6 +120,7 @@ xrift-world-template/
 - **Obstacle course world**: `"allowInfiniteJump": false` to add fall risk
 - **Low gravity world**: `"gravity": 1.62` (Moon gravity) for floaty movement
 - **High gravity world**: `"gravity": 24.79` (Jupiter gravity) for heavy movement
+- **Large world**: `"moveSpeed": 10` to get around faster
 
 ### camera (Camera Settings)
 

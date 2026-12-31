@@ -88,6 +88,7 @@ interface UploadProgress {
 interface PhysicsConfig {
   gravity?: number;            // Gravity strength, positive value (default: 9.81)
   allowInfiniteJump?: boolean; // Allow jumping in mid-air
+  moveSpeed?: number;          // Walking speed in m/s, 1-15 (default: 5). Dashing is always 1.5x this
 }
 ```
 
