@@ -297,7 +297,7 @@ const enter = async () => {
 
 ### useVoiceVolumeOverride()
 
-Hook for overriding how loud each remote user's voice sounds **to the local user**. Used for stages, podiums, or separating voices by room.
+Hook for overriding how loud each remote user's voice sounds **to the local user**. Used for stages and podiums. To keep conversations apart by room, use [`RoomZone`](#roomzone) instead.
 
 > Renamed from `useAudioVolume` in v0.34.0. Old name still works but is deprecated.
 
@@ -321,7 +321,46 @@ setOverride(remoteUser.id, 1) // remoteUser: an entry of useUsers().remoteUsers
 - While set, the value replaces distance attenuation
 - Call `clearAll()` on unmount. Overrides outlive the component that set them and keep applying to those users
 - Affects voice chat and the chat readout, not screen share audio or chat text
+- People in a different `RoomZone` stay silent even with an override
 - Does nothing in `DevEnvironment` (`getOverrides()` stays empty). Check it in the uploaded world with two or more people
+
+### useRoomZone({ id, name, contains })
+
+Hook that creates a room of any shape inside the instance (`@xrift/world-components` 0.83.0+). For a box-shaped room use [`RoomZone`](#roomzone), which also lists what a room separates and the rules that apply here too.
+
+**Arguments**:
+| Property | Type | Description |
+|----------|------|-------------|
+| `id` | `string` | Room ID. Up to 32 letters, digits, `-`, and `_` |
+| `name` | `string` | Room name, shown in the chat input and the participant list |
+| `contains` | `(position: Position3D) => boolean` | Returns `true` when the feet position (world coordinates) is inside the room |
+
+```typescript
+import { useRoomZone } from '@xrift/world-components'
+
+const isInStage = ({ x, z }: { x: number; z: number }) => Math.hypot(x, z) < 5
+
+useRoomZone({ id: 'stage', name: '03 Stage', contains: isInStage })
+```
+
+- Sitting moves the feet slightly below the floor. Ignore `y`, or accept about 1m below the floor. Otherwise people drop out of the room when they sit down, and their voice is heard outside
+
+### useCurrentRoomZone()
+
+Hook returning the room the local user is in (`@xrift/world-components` 0.83.0+).
+
+**Returns**: `{ id: string, name: string } | null` (`null` when in no room)
+
+```typescript
+import { useCurrentRoomZone } from '@xrift/world-components'
+import { Text } from '@react-three/drei'
+
+const StageGuide = () => {
+  const zone = useCurrentRoomZone()
+  // Toggle visible. Mounting Text later suspends the world for a moment while its font loads
+  return <Text visible={zone?.id === 'stage'}>Only people on the stage can hear this</Text>
+}
+```
 
 ### useWorldAudio()
 
@@ -1176,12 +1215,43 @@ Screen share display component.
 | `width` | `number` | No | Width |
 | `targetFps` | `number` | No | Texture update FPS limit for low-spec devices (default: unlimited) |
 | `placeholderImageUrl` | `string` | No | Image URL shown while no screen is being shared (contain-fit; falls back to background color and guide text on load failure). The image is loaded as a WebGL texture, so the URL must allow CORS |
+| `roomZoneId` | `string` | No | ID of the `RoomZone` the screen is in (0.83.0+). It shows video and can be operated only while the player is in that room. Set it on every screen inside a room |
 
 ```typescript
 import { ScreenShareDisplay } from '@xrift/world-components'
 
 <ScreenShareDisplay id="screen-share" position={[0, 2, -3]} width={4} placeholderImageUrl="https://example.com/placeholder.png" />
 ```
+
+### RoomZone
+
+Creates a box-shaped room inside the instance (`@xrift/world-components` 0.83.0+). Voice, chat, and screen sharing of the people in it are sent only to others in the same room. Renders nothing; build the walls and floor yourself.
+
+**Props**:
+| Prop | Type | Required | Description |
+|------|------|----------|-------------|
+| `id` | `string` | Yes | Room ID. Up to 32 letters, digits, `-`, and `_` |
+| `name` | `string` | Yes | Room name, shown in the chat input and the participant list |
+| `size` | `[number, number, number]` | Yes | Box size [width, height, depth] |
+| `position` | `[number, number, number]` | No | Center of the box (default: `[0, 0, 0]`) |
+| `rotation` | `[number, number, number]` | No | Rotation in radians (default: `[0, 0, 0]`) |
+
+```typescript
+import { RoomZone, ScreenShareDisplay } from '@xrift/world-components'
+
+// 3m tall, standing on the floor (y = 0)
+<RoomZone id="meeting-01" name="01 Meeting" position={[10, 1.5, 5]} size={[8, 3, 8]} />
+<ScreenShareDisplay id="meeting-01-screen" roomZoneId="meeting-01" position={[10, 1.8, 1.1]} width={3} />
+```
+
+- Separated: voice, chat (and its readout), screen sharing video and audio. Not separated: avatars, emotes, placed items, `useInstanceState` / `useInstanceEvent`, sound the world plays
+- People in no room talk to each other as before. Worlds without rooms do not change
+- A person is in a room when their feet are inside for about 0.3 seconds
+- Do not overlap rooms (the one placed first wins). Several `RoomZone`s with the same `id` form one room (e.g. L-shaped)
+- One shared screen per room. Leaving the room while sharing stops it
+- Anyone can walk in and listen; it is not a lock. Everyone sees who is in which room in the participant list
+- Only the world can create rooms. It has no effect inside items that people place in an instance
+- `DevEnvironment` shows the current room as `Room` in the debug window. Check the separation itself in the uploaded world with two or more people
 
 ### Skybox
 
@@ -1341,7 +1411,7 @@ Import from `@xrift/world-components/dev` (0.75.0+; up to 0.74.x it was exported
 
 VR (0.67.0+): the "🥽 Enter VR" button at the top right enters VR (the "VR に入る" button at the bottom up to 0.73.x). On `localhost` without a headset, an emulator (Meta Quest 3) is installed when the button is pressed. Controls match production: left stick moves, right stick snap-turns 45°, A jumps / stands up from a seat, trigger (or hand pinch) interacts and sits. Grip grabbing works the same as production from 0.68.0 (touch or ray, both snap to the palm; trigger of the holding hand to use). For a real headset, run `npm run dev:vr` (HTTPS + `--host`) and open `https://<PC IP>:5173`.
 
-Debug window (0.74.0+): the ☰ button at the top right (or Esc when the pointer is not locked) opens the same dashboard as production. Turning on the debug window under the developer settings shows FPS, geometry / texture counts, estimated VRAM, and the local player's position and movement state on the left of the screen. Use it to check positions while placing objects and to watch VRAM. The setting is kept in localStorage.
+Debug window (0.74.0+): the ☰ button at the top right (or Esc when the pointer is not locked) opens the same dashboard as production. Turning on the debug window under the developer settings shows FPS, geometry / texture counts, estimated VRAM, the local player's position and movement state, and the current `RoomZone` (0.83.0+) on the left of the screen. Use it to check positions while placing objects and to watch VRAM. The setting is kept in localStorage.
 
 Language (0.80.0+): "言語（Language）" in the same dashboard switches the value `useLanguage()` returns and the text of the components. The setting is kept in localStorage.
 
