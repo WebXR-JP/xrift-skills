@@ -202,7 +202,7 @@ teleport({ position: [50, 0, 30], yaw: 180 })
 
 ### useChat()
 
-Hook for posting text to the chat of everyone in the instance (goal / score announcements, dice results, etc.).
+Hook for posting text to the chat of everyone in the instance (goal / score announcements, dice results, etc.). `@xrift/world-components` 0.84.0+.
 
 **Returns**: `{ postMessage: (text: string) => void }`
 
