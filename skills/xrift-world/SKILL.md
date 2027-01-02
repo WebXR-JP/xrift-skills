@@ -77,6 +77,11 @@ An instance is one room of a world. It exists only while someone is in it: **5 m
 
 1. **Call it only on the device of the person who acted** (e.g. inside `onInteract` of an `Interactable`). World code runs on every participant's device: calling it from a timer, `useFrame`, or a `useInstanceState` change posts the same message once per participant
 2. Keep it short: 200 characters, 5 lines, 5 messages per 10 seconds per person. Over-limit messages are silently dropped
+3. It is not separated by `RoomZone`: people in other rooms see it too. Do not post anything private to a room
+
+## Rooms Inside an Instance
+
+To keep conversations apart within one world (meeting rooms, a stage), use `<RoomZone>` or `useRoomZone` (`@xrift/world-components` 0.83.0+). Voice, chat, and screen sharing then reach only people in the same room. Do not build this with `useVoiceVolumeOverride`: it only turns the volume down on the listener's device.
 
 ## Project Overview
 
@@ -112,6 +117,7 @@ xrift-world-template/
 |-------|------|---------|-------------|
 | `gravity` | number | 9.81 | Gravity strength (positive value; Earth=9.81, Moon=1.62, Jupiter=24.79) |
 | `allowInfiniteJump` | boolean | true | Whether to allow infinite jumping |
+| `moveSpeed` | number | 5 | Walking speed in m/s (1–15; out-of-range values are clamped). Dashing is always 1.5x this. Also applies to flying; crouch-walking speed and jump height do not change |
 
 ```json
 {
@@ -126,6 +132,7 @@ xrift-world-template/
 - **Obstacle course world**: `"allowInfiniteJump": false` to add fall risk
 - **Low gravity world**: `"gravity": 1.62` (Moon gravity) for floaty movement
 - **High gravity world**: `"gravity": 24.79` (Jupiter gravity) for heavy movement
+- **Large world**: `"moveSpeed": 10` to get around faster
 
 ### camera (Camera Settings)
 

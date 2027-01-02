@@ -8,10 +8,9 @@ Represents user information. Retrieved from the `useUsers()` hook.
 
 ```typescript
 interface User {
-  id: string           // Authenticated user ID
-  socketId: string     // Socket connection ID
+  id: string           // User ID
   displayName: string  // Display name
-  userIconUrl: string | null
+  avatarUrl: string | null  // Avatar icon URL
   isGuest: boolean
 }
 ```
@@ -559,6 +558,7 @@ Physics settings for `DevEnvironment`.
 interface PhysicsConfig {
   gravity?: number             // Default: 9.81
   allowInfiniteJump?: boolean  // Default: true
+  moveSpeed?: number           // Walking speed in m/s, clamped to 1–15. Default: 5 (0.82.0+)
 }
 ```
 
@@ -575,15 +575,19 @@ interface CameraConfig {
 
 ## VoiceVolumeOverrideContextValue
 
-Context value for voice volume override functionality.
+Return value of `useVoiceVolumeOverride()`. Overrides only change what the local user hears and are not synced to others.
 
 > Renamed from `AudioVolumeContextValue` in v0.34.0. Old name still works but is deprecated.
 
 ```typescript
 interface VoiceVolumeOverrideContextValue {
+  /** volume is clamped to 0–1 and replaces distance attenuation while set */
   setOverride: (userId: string, volume: number) => void
+  /** Return the user to distance-based volume */
   clearOverride: (userId: string) => void
+  /** Call on unmount. Overrides outlive the component that set them */
   clearAll: () => void
+  /** Always empty in DevEnvironment (setOverride does nothing there) */
   getOverrides: () => ReadonlyMap<string, number>
 }
 ```

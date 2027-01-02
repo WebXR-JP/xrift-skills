@@ -85,7 +85,7 @@ Hook for getting user information and positions.
 |----------|------|-------------|
 | `localUser` | `User` | Current user's information |
 | `remoteUsers` | `User[]` | List of other users |
-| `getMovement(socketId)` | `(id: string) => PlayerMovement \| null` | Get movement data for a specific user |
+| `getMovement(userId)` | `(id: string) => PlayerMovement \| undefined` | Get movement data for a specific user |
 | `getLocalMovement()` | `() => PlayerMovement` | Get current user's movement data |
 | `getAvatarHeight?(userId)` | `(id: string) => AvatarHeight \| undefined` | Get avatar height data for a specific user |
 | `getLocalAvatarHeight?()` | `() => AvatarHeight` | Get current user's avatar height data |
@@ -97,6 +97,34 @@ const { localUser, remoteUsers, getMovement, getLocalMovement, getAvatarHeight, 
 ```
 
 > `getAvatarHeight` / `getLocalAvatarHeight` are optional. Use optional chaining (`?.`) when calling. Default: `{ height: 1.5, eyeHeight: 1.35 }`
+
+### useMutedUserIds()
+
+Hook returning the ids of everyone whose microphone is muted, including the local user (`@xrift/world-components` 0.81.0+). Works in worlds and items.
+
+**Returns**: `ReadonlySet<string>`. Same ids as `User.id` from `useUsers()` (the local user is `localUser.id`). When someone mutes or unmutes, only the components using this hook re-render.
+
+**Principles**:
+- In the list: people whose microphone is off (the same people who have the mute mark on their name tag)
+- Not in the list: people whose microphone is on (even if silent), people whose state is not known yet (e.g. before they connect to voice), and people whose voice volume the viewer has only turned down to 0. So a missing id does not mean the person is talking
+- `remoteUsers.every(...)` is also `true` when nobody else is in the instance. Check `remoteUsers.length > 0` too if that matters
+- Test locally: "ミュート" (Mute) in the `DevEnvironment` dashboard (☰ or Esc) switches the local user's mute. Other people's mute cannot be tested there, since the local user is alone
+
+```typescript
+import { Text } from '@react-three/drei'
+import { useMutedUserIds, useUsers } from '@xrift/world-components'
+
+const MuteSign = () => {
+  const { localUser, remoteUsers } = useUsers()
+  const mutedUserIds = useMutedUserIds()
+
+  const isMuted = localUser !== null && mutedUserIds.has(localUser.id)
+  // Also true when nobody else is here
+  const isQuiet = remoteUsers.every((user) => mutedUserIds.has(user.id))
+
+  return <Text fontSize={0.3}>{isMuted ? 'Muted' : isQuiet ? 'All quiet' : 'Chatting'}</Text>
+}
+```
 
 ### useSpawnPoint()
 
@@ -180,6 +208,7 @@ Hook for posting text to the chat of everyone in the instance (goal / score anno
 
 - Shown with the world name as the sender (the item name when called inside an item), together with the name of the person who triggered it
 - Not shown above avatars, not read aloud, URLs are not linked
+- Not separated by `RoomZone`: it reaches everyone in the instance, whichever room they are in
 - Limits: 200 characters, 5 lines (`\n`), 5 messages per 10 seconds per person. Over-limit messages are silently dropped
 - **Call it only on the device of the person who acted** (e.g. inside `onInteract`). World code runs on every participant's device, so calling it from a timer or a `useInstanceState` change posts the same message once per participant
 - Outside the platform (`DevEnvironment`) it only logs to the console
@@ -290,23 +319,69 @@ const enter = async () => {
 
 ### useVoiceVolumeOverride()
 
-Hook for overriding specific user's voice chat volume. Used for stages or podiums.
+Hook for overriding how loud each remote user's voice sounds **to the local user**. Used for stages and podiums. To keep conversations apart by room, use [`RoomZone`](#roomzone) instead.
 
 > Renamed from `useAudioVolume` in v0.34.0. Old name still works but is deprecated.
 
 **Returns**:
 | Property | Type | Description |
 |----------|------|-------------|
-| `setOverride` | `(userId: string, volume: number) => void` | Set volume override |
-| `clearOverride` | `(userId: string) => void` | Clear override |
-| `clearAll` | `() => void` | Clear all overrides |
-| `getOverrides` | `() => ReadonlyMap<string, number>` | Get current overrides |
+| `setOverride` | `(userId: string, volume: number) => void` | Override how loud the given remote user sounds to you (`0`–`1`) |
+| `clearOverride` | `(userId: string) => void` | Remove the override and return to distance-based volume |
+| `clearAll` | `() => void` | Remove all overrides |
+| `getOverrides` | `() => ReadonlyMap<string, number>` | Get the current overrides (userId → volume) |
 
 ```typescript
 import { useVoiceVolumeOverride } from '@xrift/world-components'
 
-const { setOverride, clearOverride } = useVoiceVolumeOverride()
-setOverride(speakerUserId, 1.0)
+const { setOverride, clearOverride, clearAll } = useVoiceVolumeOverride()
+setOverride(remoteUser.id, 1) // remoteUser: an entry of useUsers().remoteUsers
+```
+
+- Only the calling client's hearing changes. Nothing is synced, and passing the local user's id does not make their voice louder for others. To change what everyone hears, every client must check each remote user's position (`getMovement`) and decide the override itself. See the [stage example](code-templates.md#voice-volume-override-stagepodium)
+- `volume` is clamped to `0`–`1`. `0` is silent, `1` is as loud as someone right next to you
+- While set, the value replaces distance attenuation
+- Call `clearAll()` on unmount. Overrides outlive the component that set them and keep applying to those users
+- Affects voice chat and the chat readout, not screen share audio or chat text
+- People in a different `RoomZone` stay silent even with an override
+- Does nothing in `DevEnvironment` (`getOverrides()` stays empty). Check it in the uploaded world with two or more people
+
+### useRoomZone({ id, name, contains })
+
+Hook that creates a room of any shape inside the instance (`@xrift/world-components` 0.83.0+). For a box-shaped room use [`RoomZone`](#roomzone), which also lists what a room separates and the rules that apply here too.
+
+**Arguments**:
+| Property | Type | Description |
+|----------|------|-------------|
+| `id` | `string` | Room ID. Up to 32 letters, digits, `-`, and `_` |
+| `name` | `string` | Room name, shown in the chat input and the participant list |
+| `contains` | `(position: Position3D) => boolean` | Returns `true` when the feet position (world coordinates) is inside the room |
+
+```typescript
+import { useRoomZone } from '@xrift/world-components'
+
+const isInStage = ({ x, z }: { x: number; z: number }) => Math.hypot(x, z) < 5
+
+useRoomZone({ id: 'stage', name: '03 Stage', contains: isInStage })
+```
+
+- Sitting moves the feet slightly below the floor. Ignore `y`, or accept about 1m below the floor. Otherwise people drop out of the room when they sit down, and their voice is heard outside
+
+### useCurrentRoomZone()
+
+Hook returning the room the local user is in (`@xrift/world-components` 0.83.0+).
+
+**Returns**: `{ id: string, name: string } | null` (`null` when in no room)
+
+```typescript
+import { useCurrentRoomZone } from '@xrift/world-components'
+import { Text } from '@react-three/drei'
+
+const StageGuide = () => {
+  const zone = useCurrentRoomZone()
+  // Toggle visible. Mounting Text later suspends the world for a moment while its font loads
+  return <Text visible={zone?.id === 'stage'}>Only people on the stage can hear this</Text>
+}
 ```
 
 ### useWorldAudio()
@@ -642,6 +717,33 @@ const { getViewpoint } = useViewpoint()
 useFrame(() => {
   mesh.current.visible = getViewpoint() === 'first-person'
 })
+```
+
+---
+
+### useLanguage()
+
+Hook returning the language selected in XRift (`@xrift/world-components` 0.80.0+). Use it to show signs, descriptions, images, and audio in each viewer's language. Works in worlds and items.
+
+**Returns**: `Language` = `'ja' | 'en' | 'ko'`. Re-renders when the player switches languages.
+
+**Principles**:
+- The language is **per viewer**: people in the same instance can use different languages. Never store translated text in `useInstanceState` / `useWorldStorage` (everyone would see the writer's language). Share an ID or state name and pick the language when displaying it
+- Fall back to a language you always provide (`TEXTS[language] ?? TEXTS.en`), so text is never empty if a language is added later
+- Text shown by `@xrift/world-components` components (portals, video players, etc.) switches automatically
+- The `'ja'` font of `useDefaultFont` has no Hangul. Show Korean with `Text` from `@react-three/drei`, not UIKit
+- Test locally: worlds switch with "言語（Language）" in the `DevEnvironment` dashboard (☰ or Esc). For items, wrap the item in `<XRiftProvider baseUrl="/" language="en">` in `dev.tsx` (Japanese if omitted)
+
+```typescript
+import { Text } from '@react-three/drei'
+import { type Language, useLanguage } from '@xrift/world-components'
+
+const WELCOME: Record<Language, string> = { ja: 'ようこそ', en: 'Welcome', ko: '환영합니다' }
+
+const WelcomeSign = () => {
+  const language = useLanguage()
+  return <Text fontSize={0.3}>{WELCOME[language] ?? WELCOME.en}</Text>
+}
 ```
 
 ---
@@ -1135,12 +1237,43 @@ Screen share display component.
 | `width` | `number` | No | Width |
 | `targetFps` | `number` | No | Texture update FPS limit for low-spec devices (default: unlimited) |
 | `placeholderImageUrl` | `string` | No | Image URL shown while no screen is being shared (contain-fit; falls back to background color and guide text on load failure). The image is loaded as a WebGL texture, so the URL must allow CORS |
+| `roomZoneId` | `string` | No | ID of the `RoomZone` the screen is in (0.83.0+). It shows video and can be operated only while the player is in that room. Set it on every screen inside a room |
 
 ```typescript
 import { ScreenShareDisplay } from '@xrift/world-components'
 
 <ScreenShareDisplay id="screen-share" position={[0, 2, -3]} width={4} placeholderImageUrl="https://example.com/placeholder.png" />
 ```
+
+### RoomZone
+
+Creates a box-shaped room inside the instance (`@xrift/world-components` 0.83.0+). Voice, chat, and screen sharing of the people in it are sent only to others in the same room. Renders nothing; build the walls and floor yourself.
+
+**Props**:
+| Prop | Type | Required | Description |
+|------|------|----------|-------------|
+| `id` | `string` | Yes | Room ID. Up to 32 letters, digits, `-`, and `_` |
+| `name` | `string` | Yes | Room name, shown in the chat input and the participant list |
+| `size` | `[number, number, number]` | Yes | Box size [width, height, depth] |
+| `position` | `[number, number, number]` | No | Center of the box (default: `[0, 0, 0]`) |
+| `rotation` | `[number, number, number]` | No | Rotation in radians (default: `[0, 0, 0]`) |
+
+```typescript
+import { RoomZone, ScreenShareDisplay } from '@xrift/world-components'
+
+// 3m tall, standing on the floor (y = 0)
+<RoomZone id="meeting-01" name="01 Meeting" position={[10, 1.5, 5]} size={[8, 3, 8]} />
+<ScreenShareDisplay id="meeting-01-screen" roomZoneId="meeting-01" position={[10, 1.8, 1.1]} width={3} />
+```
+
+- Separated: voice, chat (and its readout), screen sharing video and audio. Not separated: avatars, emotes, placed items, `useInstanceState` / `useInstanceEvent`, messages posted with `useChat`, sound the world plays
+- People in no room talk to each other as before. Worlds without rooms do not change
+- A person is in a room when their feet are inside for about 0.3 seconds
+- Do not overlap rooms (the one placed first wins). Several `RoomZone`s with the same `id` form one room (e.g. L-shaped)
+- One shared screen per room. Leaving the room while sharing stops it
+- Anyone can walk in and listen; it is not a lock. Everyone sees who is in which room in the participant list
+- Only the world can create rooms. It has no effect inside items that people place in an instance
+- `DevEnvironment` shows the current room as `Room` in the debug window. Check the separation itself in the uploaded world with two or more people
 
 ### Skybox
 
@@ -1300,18 +1433,22 @@ Import from `@xrift/world-components/dev` (0.75.0+; up to 0.74.x it was exported
 
 VR (0.67.0+): the "🥽 Enter VR" button at the top right enters VR (the "VR に入る" button at the bottom up to 0.73.x). On `localhost` without a headset, an emulator (Meta Quest 3) is installed when the button is pressed. Controls match production: left stick moves, right stick snap-turns 45°, A jumps / stands up from a seat, trigger (or hand pinch) interacts and sits. Grip grabbing works the same as production from 0.68.0 (touch or ray, both snap to the palm; trigger of the holding hand to use). For a real headset, run `npm run dev:vr` (HTTPS + `--host`) and open `https://<PC IP>:5173`.
 
-Debug window (0.74.0+): the ☰ button at the top right (or Esc when the pointer is not locked) opens the same dashboard as production. Turning on the debug window under the developer settings shows FPS, geometry / texture counts, estimated VRAM, and the local player's position and movement state on the left of the screen. Use it to check positions while placing objects and to watch VRAM. The setting is kept in localStorage.
+Debug window (0.74.0+): the ☰ button at the top right (or Esc when the pointer is not locked) opens the same dashboard as production. Turning on the debug window under the developer settings shows FPS, geometry / texture counts, estimated VRAM, the local player's position and movement state, and the current `RoomZone` (0.83.0+) on the left of the screen. Use it to check positions while placing objects and to watch VRAM. The setting is kept in localStorage.
+
+Language (0.80.0+): "言語（Language）" in the same dashboard switches the value `useLanguage()` returns and the text of the components. The setting is kept in localStorage.
+
+Mute (0.81.0+): "ミュート" (Mute) in the same dashboard adds the local user to or removes them from the list `useMutedUserIds()` returns. The setting is kept in localStorage.
 
 **Props**:
 | Prop | Type | Required | Description |
 |------|------|----------|-------------|
 | `children` | `ReactNode` | Yes | World content |
 | `camera` | `CameraConfig` | No | Camera settings |
-| `moveSpeed` | `number` | No | Movement speed (default: 5.0) |
+| `moveSpeed` | `number` | No | Movement speed (default: 5.0). Takes precedence over `physicsConfig.moveSpeed` |
 | `shadows` | `boolean` | No | Enable shadows (default: true) |
 | `spawnPosition` | `[number, number, number]` | No | Spawn position (default: [0.11, 1.6, 7.59]) |
 | `respawnThreshold` | `number` | No | Respawn height threshold (default: -10) |
-| `physicsConfig` | `PhysicsConfig` | No | Physics settings |
+| `physicsConfig` | `PhysicsConfig` | No | Physics settings. Pass `world.physics` from `xrift.json` to test with the production gravity, jump, and walking speed (`moveSpeed`: 0.82.0+) |
 | `items` | `Record<string, ComponentType>` | No | Local item components injected into `<Item itemId>` (itemId → component). IDs not in this map load the production bundle via the `xriftDev()` dev-server proxy. Every ID, local or not, must also be declared in `xrift.json` `world.items` |
 | `worldStorageKey` | `string` | No | localStorage key for World Storage (default: `xrift-dev-world-storage`, 0.70.0+). Locally, `useWorldStorage` values persist across reloads with production limits and error codes |
 

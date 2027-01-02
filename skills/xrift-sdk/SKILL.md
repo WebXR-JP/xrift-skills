@@ -129,4 +129,4 @@ XriftSdkError (base)
 
 - [npm: @xrift/sdk](https://www.npmjs.com/package/@xrift/sdk)
 - [GitHub: WebXR-JP/xrift-sdk](https://github.com/WebXR-JP/xrift-sdk)
-- [XRift Documentation](https://xrift-docs.vercel.app/sdk/overview)
+- [XRift Documentation](https://docs.xrift.net/sdk/overview)
