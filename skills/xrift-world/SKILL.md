@@ -71,6 +71,14 @@ An instance is one room of a world. It exists only while someone is in it: **5 m
 2. **Use an instance ID only for a persistent instance** (`<Portal instanceId>`, `useInstance`, `navigateToInstance`). A portal to an ordinary instance loses its destination once that room empties
 3. **State that must outlive the instance goes in `useWorldStorage`**, not `useInstanceState`
 
+## Chat Messages (Must Follow)
+
+`useChat().postMessage(text)` (`@xrift/world-components` 0.84.0+) posts to the chat of **everyone** in the instance.
+
+1. **Call it only on the device of the person who acted** (e.g. inside `onInteract` of an `Interactable`). World code runs on every participant's device: calling it from a timer, `useFrame`, or a `useInstanceState` change posts the same message once per participant
+2. Keep it short: 200 characters, 5 lines, 5 messages per 10 seconds per person. Over-limit messages are silently dropped
+3. It is not separated by `RoomZone`: people in other rooms see it too. Do not post anything private to a room
+
 ## Rooms Inside an Instance
 
 To keep conversations apart within one world (meeting rooms, a stage), use `<RoomZone>` or `useRoomZone` (`@xrift/world-components` 0.83.0+). Voice, chat, and screen sharing then reach only people in the same room. Do not build this with `useVoiceVolumeOverride`: it only turns the volume down on the listener's device.
